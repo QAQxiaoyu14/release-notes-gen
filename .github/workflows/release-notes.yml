@@ -1,0 +1,46 @@
+name: Release Notes
+
+# 示例 workflow：打 tag 时自动生成 Release Notes 并追加到 CHANGELOG.md。
+# 若在别的仓库使用，把 `uses: ./` 换成 `uses: QAQxiaoyu14/release-notes-gen@v0.1.0`。
+
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "End ref/tag (leave empty to use the current ref)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      # 必须拉取完整历史与 tags，否则无法解析区间。
+      - name: Checkout (full history + tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate Release Notes
+        uses: ./
+        with:
+          to: ${{ inputs.to || github.ref_name }}
+          output: RELEASE_NOTES.md
+          changelog: "true"
+
+      - name: Show generated notes
+        run: cat RELEASE_NOTES.md
+
+      - name: Upload as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: |
+            RELEASE_NOTES.md
+            CHANGELOG.md

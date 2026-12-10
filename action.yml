@@ -1,0 +1,82 @@
+name: "Release Notes Gen"
+description: >-
+  Generate Markdown Release Notes / CHANGELOG from Conventional Commits.
+  Python standard library only: no external API, no model, no API key required.
+author: "release-notes-gen contributors"
+branding:
+  icon: "file-text"
+  color: "blue"
+
+inputs:
+  repo:
+    description: "Path to the git repository (default: current directory)."
+    required: false
+    default: "."
+  from:
+    description: "Start ref/tag (exclusive). Leave empty to auto-detect the previous tag."
+    required: false
+    default: ""
+  to:
+    description: "End ref/tag (inclusive). Leave empty to use the most recent tag."
+    required: false
+    default: ""
+  version:
+    description: "Version label used in the title and for CHANGELOG idempotency."
+    required: false
+    default: ""
+  title:
+    description: "Custom Release Notes title."
+    required: false
+    default: ""
+  date:
+    description: "Release date in YYYY-MM-DD format."
+    required: false
+    default: ""
+  format:
+    description: "Output format (currently only 'markdown')."
+    required: false
+    default: "markdown"
+  output:
+    description: "Write Release Notes to this file. Set to an empty string to skip."
+    required: false
+    default: "RELEASE_NOTES.md"
+  changelog:
+    description: "Set to 'true' to add this version to CHANGELOG.md (idempotent)."
+    required: false
+    default: "false"
+  changelog_path:
+    description: "CHANGELOG file path used when 'changelog' is true."
+    required: false
+    default: "CHANGELOG.md"
+
+runs:
+  using: "composite"
+  steps:
+    - name: "Generate Release Notes"
+      shell: bash
+      env:
+        ACTION_PATH: "${{ github.action_path }}"
+        INPUT_REPO: "${{ inputs.repo }}"
+        INPUT_FROM: "${{ inputs.from }}"
+        INPUT_TO: "${{ inputs.to }}"
+        INPUT_VERSION: "${{ inputs.version }}"
+        INPUT_TITLE: "${{ inputs.title }}"
+        INPUT_DATE: "${{ inputs.date }}"
+        INPUT_FORMAT: "${{ inputs.format }}"
+        INPUT_OUTPUT: "${{ inputs.output }}"
+        INPUT_CHANGELOG: "${{ inputs.changelog }}"
+        INPUT_CHANGELOG_PATH: "${{ inputs.changelog_path }}"
+      run: |
+        set -euo pipefail
+        args=(--repo "$INPUT_REPO" --format "$INPUT_FORMAT")
+        if [ -n "$INPUT_FROM" ]; then args+=(--from "$INPUT_FROM"); fi
+        if [ -n "$INPUT_TO" ]; then args+=(--to "$INPUT_TO"); fi
+        if [ -n "$INPUT_VERSION" ]; then args+=(--version "$INPUT_VERSION"); fi
+        if [ -n "$INPUT_TITLE" ]; then args+=(--title "$INPUT_TITLE"); fi
+        if [ -n "$INPUT_DATE" ]; then args+=(--date "$INPUT_DATE"); fi
+        if [ -n "$INPUT_OUTPUT" ]; then args+=(--output "$INPUT_OUTPUT"); fi
+        if [ "$INPUT_CHANGELOG" = "true" ]; then
+          args+=(--changelog "$INPUT_CHANGELOG_PATH")
+        fi
+        PYTHONPATH="$ACTION_PATH${PYTHONPATH:+:$PYTHONPATH}" \
+          python3 -m release_notes_gen "${args[@]}"
